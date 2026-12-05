@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>حاسبة شرب الماء</title>
+  <style>
+    body { font-family: Tahoma; background: #EEF6FA; padding: 20px; }
+    button { background: #1F8BD0; color: white; border: none; padding: 12px 18px; border-radius: 10px; margin: 4px; }
+    progress { width: 100%; height: 30px; }
+  </style>
+</head>
+<body>
+  <h1>حاسبة شرب الماء</h1>
+
+  <div id="setup">
+    <p>الوزن (كيلو): <input type="number" id="weight"></p>
+    <p>الطول (سم): <input type="number" id="height"></p>
+    <p>دقائق الرياضة: <input type="number" id="minutes" value="0"></p>
+    <p><input type="checkbox" id="hot"> الجو حار</p>
+    <button onclick="start()">احسب هدفي</button>
+    <p id="error" style="color:red"></p>
+  </div>
+
+  <div id="main" style="display:none">
+    <h2>هدفك: <span id="goal"></span> مل</h2>
+    <button onclick="addDrink(250)">كوب 250</button>
+    <button onclick="addDrink(500)">قارورة 500</button>
+    <progress id="bar" max="100" value="0"></progress>
+    <p id="msg"></p>
+    <button onclick="showBmi()">BMI</button>
+    <button onclick="resetAll()">ابدأ من جديد</button>
+    <p id="bmiOut"></p>
+  </div>
+
+<script>
+let weight, height, goal, total = 0;
+
+function calculateGoal(w, m, hot) {
+  let result = w * 35 + Math.floor(m / 30) * 350;
+  if (hot) result += 500;
+  return Math.floor(result);
+}
+
+function calculateBmi(w, h) {
+  let meters = h / 100;
+  return Math.round(w / (meters * meters) * 10) / 10;
+}
+
+function getBmiCategory(bmi) {
+  if (bmi < 18.5) return "نحافة";
+  else if (bmi < 25) return "طبيعي";
+  else if (bmi < 30) return "زيادة وزن";
+  else return "سمنة";
+}
+
+// تاريخ اليوم، عشان نعرف إذا بدأ يوم جديد
+function today() {
+  return new Date().toDateString();
+}
+
+// يحفظ البيانات في المتصفح
+function saveData() {
+  let data = { weight: weight, height: height, goal: goal, total: total, day: today() };
+  localStorage.setItem("waterData", JSON.stringify(data));
+}
+
+// يعرض الشاشة الرئيسية بالأرقام الحالية
+function showMain() {
+  document.getElementById("goal").textContent = goal;
+  document.getElementById("setup").style.display = "none";
+  document.getElementById("main").style.display = "block";
+  updateProgress();
+}
+
+// يحدّث الشريط والرسالة
+function updateProgress() {
+  let percent = Math.floor(total * 100 / goal);
+  document.getElementById("bar").value = percent;
+  if (percent >= 100) document.getElementById("msg").textContent = "ممتاز! وصلت هدفك";
+  else document.getElementById("msg").textContent = "شربت " + total + " مل، باقي " + (goal - total) + " مل";
+}
+
+function start() {
+  weight = Number(document.getElementById("weight").value);
+  height = Number(document.getElementById("height").value);
+  let minutes = Number(document.getElementById("minutes").value);
+  let hot = document.getElementById("hot").checked;
+
+  if (weight <= 0 || height <= 0) {
+    document.getElementById("error").textContent = "الوزن والطول لازم أكبر من 0";
+    return;
+  }
+  goal = calculateGoal(weight, minutes, hot);
+  total = 0;
+  saveData();
+  showMain();
+}
+
+function addDrink(amount) {
+  total += amount;
+  saveData();
+  updateProgress();
+}
+
+function showBmi() {
+  let bmi = calculateBmi(weight, height);
+  document.getElementById("bmiOut").textContent = "BMI: " + bmi + " (" + getBmiCategory(bmi) + ")";
+}
+
+// يمسح البيانات ويرجع لشاشة الإدخال
+function resetAll() {
+  localStorage.removeItem("waterData");
+  location.reload();
+}
+
+// أول ما تفتح الصفحة: نقرأ البيانات المحفوظة إذا موجودة
+let saved = localStorage.getItem("waterData");
+if (saved != null) {
+  let data = JSON.parse(saved);
+  weight = data.weight;
+  height = data.height;
+  goal = data.goal;
+  total = data.total;
+  if (data.day != today()) {   // يوم جديد: نبدأ المجموع من صفر
+    total = 0;
+    saveData();
+  }
+  showMain();
+}
+</script>
+</body>
+</html>
